@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>十二系情感人设测试 · 付费版</title>
+<style>
+:root{--paper:#ECE9EF;--paper2:#E1DDE4;--ink:#26232C;--ink2:#4A4750;--ink3:#84818C;--line:#D2CED7;--accent:#61557A}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;font-size:16px;line-height:1.7;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 64px}
+.topbar{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:26px;font-size:13px;letter-spacing:.16em;color:var(--ink3)}
+h1{font-family:"Songti SC","Noto Serif SC",serif;font-size:32px;line-height:1.3;margin:8px 0}
+.sub{color:var(--ink2)} .serif{font-family:"Songti SC","Noto Serif SC",serif}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:14px;text-align:center;text-decoration:none}
+.btn2{display:block;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font-size:15px;cursor:pointer;margin-top:10px}
+.screen{display:none}.screen.on{display:block}
+.dimchip{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#fff;cursor:pointer}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.progress{height:6px;background:var(--paper2);border-radius:3px;overflow:hidden}.progress i{display:block;height:100%;background:var(--accent);width:0}
+.opt{display:block;width:100%;text-align:left;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;margin:10px 0;cursor:pointer;font-size:16px}
+.opt.on{border-color:var(--accent);background:#F3EFF7}
+.note{font-size:13px;color:var(--ink3)} .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.row{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.track{height:6px;background:var(--paper2);border-radius:3px;overflow:hidden}.track i{display:block;height:100%}
+.blur{filter:blur(9px);user-select:none}.blur2{filter:blur(6px);user-select:none}
+.paybox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px;text-align:center}
+.price{font-size:32px;font-weight:800}
+</style>
+</head>
+<body><div class="wrap">
+<div class="topbar"><span>情感人设 · 十二系</span><span id="topCount"></span></div>
+
+<section class="screen on" id="screen-intro">
+<h1 class="serif">十二系情感人设测试</h1>
+<p class="sub">重力、浮力、电波、深海、月光、地雷、郁娇、傲沉、清醒、守护、依赖、轻浮——十二种现代恋爱氛围人格。先确认性别，再答 20 道题，算出你在每一系的占比。</p>
+<p class="note">本版为自制版本，题目与解读为重新编写，仅供娱乐，不构成任何心理或医学建议。全部题目与算法在本地运行，不上传任何信息。</p>
+<div id="dimList"></div>
+<button class="btn" id="startBtn">开始测试</button>
+<div id="introHist" style="margin-top:14px"></div>
+</section>
+
+<section class="screen" id="screen-quiz">
+<div class="progress"><i id="pbar"></i></div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--ink3)"><span id="qnum">QUESTION 01</span><span id="ppct">0%</span></div>
+<h2 class="serif" id="qtext" style="font-size:22px"></h2>
+<div id="qhint" class="note" hidden></div><div id="opts"></div>
+<div style="display:flex;gap:10px"><button class="btn2" id="prevBtn" style="flex:1">上一题</button><button class="btn" id="nextBtn" style="flex:1;margin-top:10px">下一题</button></div>
+</section>
+
+<section class="screen" id="screen-pay">
+<div class="paybox">
+<div style="font-size:12px;letter-spacing:.14em;color:var(--ink3)">你的情感人设 · 已生成</div>
+<div id="payPreview" style="margin-top:12px"></div>
+<h2 style="margin:14px 0 4px">解锁完整报告</h2>
+<p class="sub" style="font-size:14px;margin:0">· 主人格 + 两个辅人格的完整解读<br>· 十二系占比条，点开看每一系<br>· 最适配 / 最难磨合，带适配度</p>
+<div class="price" style="margin-top:12px">¥1.00 <span style="font-size:13px;color:var(--ink3);font-weight:400">单次发电</span></div>
+<a class="btn" href="https://afdian.com/item/0b90b698f0b811f1b32652540083324c" target="_blank" rel="noopener">去爱发电支付 ¥1.00</a>
+<button class="btn" id="paidBtn" style="background:#2F4858">我已付款，查看结果</button>
+<button class="btn2" id="payBackBtn">返回</button>
+<p class="note">通过爱发电安全支付，不展示个人收款码。支付在爱发电完成，本页不自动验证付款，付完回来点“我已付款”即可查看。</p>
+</div>
+</section>
+
+<section class="screen" id="screen-result">
+<div id="resHero"></div><div id="resCards"></div>
+<h3>十二维占比</h3><div id="resBars"></div>
+<h3>综合解读</h3><div id="resCombo" class="card"></div>
+<h3>配对参考</h3><div id="resPair"></div>
+<button class="btn" id="copyBtn">复制结果文字</button>
+<button class="btn2" id="newTestBtn">重新测一次</button>
+<button class="btn2" id="backHistBtn">查看过往结果</button>
+<p class="note">以上内容纯属虚构，本测试为娱乐向创作，不构成心理学诊断、人格评测或任何现实建议。</p>
+</section>
+
+<section class="screen" id="screen-history">
+<h2>过往测试结果 <span id="hcount" class="note"></span></h2><div id="hlist"></div>
+<button class="btn2" id="histBackBtn">返回首页</button>
+<button class="btn2" id="clearHistBtn">清空记录</button>
+</section>
+<div id="toast" style="position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#26232C;color:#fff;padding:10px 16px;border-radius:20px;display:none"></div>
+</div>
+<script>
+const DIMS = {
+grav:{name:"重力系",en:"GRAVITY",tag:"爱得深，落得稳",color:"#61557A",desc:"认定之后就想把未来也算进去，要稳定、要承诺、要一个专属的位置。给得深，也容易一个人扛下关系的重量。"},
+  buoy:{name:"浮力系",en:"BUOYANCY",tag:"松弛，能随时浮起来",color:"#4E8C93",desc:"可以靠得很近，也可以随时抽身。不捆绑、不追问、不查岗，松弛是你的底色，也容易被误会成不够喜欢。"},
+  denpa:{name:"电波系",en:"DENPA",tag:"信号跳频，凭感觉走",color:"#7B5EA7",desc:"频率不按常理来，忽然热络、忽然安静，脑内小剧场一直开着。爱得很浪漫，却很难按流程表达出来。"},
+  deep:{name:"深海系",en:"DEEP SEA",tag:"情绪沉在水面下",color:"#2F4858",desc:"表面风平浪静，心里暗流不少。不轻易交底，一句话要在心里过几遍，更多时候干脆不说。"},
+  tsuki:{name:"月光系",en:"MOONLIGHT",tag:"温柔，但留一点距离",color:"#8E9BAA",desc:"能照亮别人，却很难被完全握住。温柔是真的，距离也是真的，擅长恰到好处的陪伴。"},
+  jirai:{name:"地雷系",en:"JIRAI",tag:"敏感，一点就着",color:"#C0567A",desc:"外表乖顺，心里埋着雷。情绪阈值比较低，一点风吹草动就容易连锁反应，炸完又会后悔。"},
+  utsu:{name:"郁娇系",en:"UTSU",tag:"低气压，想爱又不敢",color:"#6B6478",desc:"心情常常处在低气压里，渴望被理解，又怕拖累别人。想要的时候不敢要，得到了又怕失去。",nameM:'阴郁系'},
+  tsun:{name:"傲沉系",en:"TSUNKURE",tag:"外冷内丧，嘴硬心软",color:"#5F6F63",desc:"嘴上不肯低头，独处时又会反复否定自己。骄傲和自卑同时成立，越在意，越别扭。"},
+  clear:{name:"清醒系",en:"CLEAR",tag:"理智优先，拎得清",color:"#B08A4F",desc:"能心动，但不让心动接管方向盘。边界、成本、止损都算得很清楚，宁可清醒地疼，也不糊涂地陷进去。"},
+  guard:{name:"守护系",en:"GUARD",tag:"习惯兜底，温柔付出",color:"#C0713D",desc:"天然会把对方放进自己的责任范围，照顾、包容、扛事。温柔是有重量的那种，要小心别让被需要成了唯一的存在感。"},
+  dep:{name:"依赖系",en:"DEPEND",tag:"重心放在别人身上",color:"#B5654F",desc:"稳定感常常系在别人身上，消息回得快不快、语气冷不冷，都能影响一整天的心情。"},
+  flirt:{name:"轻浮系",en:"FLIRT",tag:"擅长心动，不擅长承诺",color:"#C9985E",desc:"擅长开场、擅长氛围、擅长让人心动。享受还没说破的那种轻盈，对承诺两个字会本能地往后退。"}
+};
+const ORDER = ['grav','buoy','denpa','deep','tsuki','jirai','utsu','tsun','clear','guard','dep','flirt'];
+const SPILL = {
+grav:{"guard": 1.2, "dep": 0.6},
+  buoy:{"clear": 1.2, "flirt": 0.8},
+  denpa:{"tsuki": 1.2},
+  deep:{"utsu": 1, "tsun": 0.6},
+  tsuki:{"clear": 0.8, "deep": 0.6},
+  jirai:{"utsu": 1.2, "dep": 0.8},
+  utsu:{"deep": 0.8, "jirai": 0.6},
+  tsun:{"deep": 0.8, "clear": 0.8},
+  clear:{"buoy": 1},
+  guard:{"grav": 0.8, "dep": 0.4},
+  dep:{"grav": 0.6, "jirai": 0.6},
+  flirt:{"buoy": 1, "denpa": 0.6}
+};
+const BASE = 3;
+const PAIRS = {
+"grav|guard":0.92,
+  "grav|dep":0.88,
+  "grav|utsu":0.78,
+  "grav|tsuki":0.72,
+  "grav|deep":0.7,
+  "grav|jirai":0.62,
+  "grav|tsun":0.6,
+  "grav|denpa":0.58,
+  "grav|buoy":0.3,
+  "grav|flirt":0.25,
+  "buoy|clear":0.9,
+  "buoy|flirt":0.85,
+  "buoy|denpa":0.75,
+  "buoy|tsuki":0.68,
+  "buoy|tsun":0.65,
+  "buoy|guard":0.62,
+  "buoy|deep":0.58,
+  "buoy|utsu":0.42,
+  "buoy|jirai":0.4,
+  "buoy|dep":0.25,
+  "denpa|tsuki":0.86,
+  "denpa|flirt":0.8,
+  "denpa|buoy":0.75,
+  "denpa|deep":0.66,
+  "denpa|dep":0.62,
+  "denpa|utsu":0.6,
+  "denpa|grav":0.58,
+  "denpa|guard":0.55,
+  "denpa|jirai":0.52,
+  "denpa|tsun":0.5,
+  "denpa|clear":0.35,
+  "deep|utsu":0.88,
+  "deep|tsuki":0.84,
+  "deep|tsun":0.75,
+  "deep|guard":0.72,
+  "deep|dep":0.72,
+  "deep|grav":0.7,
+  "deep|jirai":0.66,
+  "deep|denpa":0.66,
+  "deep|clear":0.6,
+  "deep|buoy":0.58,
+  "deep|flirt":0.3,
+  "tsuki|guard":0.8,
+  "tsuki|clear":0.72,
+  "tsuki|grav":0.72,
+  "tsuki|utsu":0.7,
+  "tsuki|buoy":0.68,
+  "tsuki|dep":0.66,
+  "tsuki|tsun":0.62,
+  "tsuki|flirt":0.5,
+  "tsuki|jirai":0.45,
+  "jirai|dep":0.82,
+  "jirai|utsu":0.8,
+  "jirai|guard":0.66,
+  "jirai|deep":0.66,
+  "jirai|grav":0.62,
+  "jirai|tsun":0.55,
+  "jirai|denpa":0.52,
+  "jirai|tsuki":0.45,
+  "jirai|buoy":0.4,
+  "jirai|flirt":0.28,
+  "jirai|clear":0.28,
+  "utsu|guard":0.8,
+  "utsu|grav":0.78,
+  "utsu|dep":0.75,
+  "utsu|tsun":0.6,
+  "utsu|buoy":0.42,
+  "utsu|clear":0.35,
+  "utsu|flirt":0.3,
+  "tsun|clear":0.78,
+  "tsun|guard":0.68,
+  "tsun|tsuki":0.62,
+  "tsun|grav":0.6,
+  "tsun|dep":0.45,
+  "tsun|flirt":0.35,
+  "guard|dep":0.9,
+  "guard|tsuki":0.8,
+  "guard|utsu":0.8,
+  "guard|clear":0.75,
+  "guard|deep":0.72,
+  "guard|tsun":0.68,
+  "guard|jirai":0.66,
+  "guard|buoy":0.62,
+  "guard|denpa":0.55,
+  "guard|flirt":0.35,
+  "dep|jirai":0.82,
+  "dep|deep":0.72,
+  "dep|tsuki":0.66,
+  "dep|denpa":0.62,
+  "dep|tsun":0.45,
+  "dep|clear":0.35,
+  "dep|flirt":0.3,
+  "flirt|clear":0.45
+};
+function compat(a,b){ if(a===b) return 0.70; const v=PAIRS[a+'|'+b]; if(typeof v==='number') return v; const r=PAIRS[b+'|'+a]; return typeof r==='number'?r:0.55; }
+function bandText(s){ if(s>=0.85) return '几乎同频，不用太费力就能懂彼此。'; if(s>=0.75) return '大方向一致，小地方磨一磨就顺了。'; if(s>=0.60) return '能相处，但总要有人先低头。'; if(s>=0.45) return '差异明显，靠双方的自觉维持。'; return '两套逻辑互相拉扯，越靠近越消耗。'; }
+const GENDERQ = {q:'开始之前，先问一句：你是？',gender:true,opts:[{k:'m',t:'男生'},{k:'f',t:'女生'}]};
+const QS = [
+{q:"开始之前，先问一句：你是？",gender:true,opts:[{k:'m',t:'男生'},{k:'f',t:'女生'}]},
+  {q:"刚对一个人心动，你脑子里最先闪过的是？",multi:2,opts:[{k:"grav",t:"想认真走下去，把ta放进以后的计划里"}, {k:"buoy",t:"先感受一下，不急着给关系下定义"}, {k:"denpa",t:"已经开始脑补各种小剧场了"}, {k:"deep",t:"先藏在心里，谁也不告诉"}]},
+  {q:"对方两个小时没回消息，你会怎么样？",opts:[{k:"utsu",t:"心里往下沉，开始想是不是自己说错话了"}, {k:"clear",t:"大概在忙，我也去做自己的事"}, {k:"tsuki",t:"有点空，但不追问，等ta回来"}, {k:"jirai",t:"情绪一下子上来，想发点什么让ta也不好受"}]},
+  {q:"在一段关系里，你更像哪种角色？",multi:2,opts:[{k:"guard",t:"照顾人的那个，习惯把对方的事排前面"}, {k:"flirt",t:"气氛组，负责让两个人都开心"}, {k:"dep",t:"被照顾的那个，需要被不断确认"}, {k:"tsun",t:"嘴上说无所谓，其实很在意"}]},
+  {q:"你理想中的亲密关系是什么样？",opts:[{k:"grav",t:"长期、稳定、有承诺，越处越深"}, {k:"guard",t:"彼此照应，我能给你托底"}, {k:"deep",t:"不必多说，但彼此都懂"}, {k:"tsuki",t:"很近，但各自保留一片自己的空间"}]},
+  {q:"吵架的时候，你通常会？",opts:[{k:"jirai",t:"话说得很重，说完就想收回"}, {k:"buoy",t:"先撤出去，冷静了再说"}, {k:"tsun",t:"冷战，不肯先低头"}, {k:"clear",t:"把问题拆开讲，尽量解决"}]},
+  {q:"你最容易因为什么心动？",multi:2,opts:[{k:"denpa",t:"某个很奇怪的瞬间，别人不懂的那种"}, {k:"dep",t:"ta记得我说过的小事，让我觉得被接住"}, {k:"utsu",t:"ta看穿了我的坚强"}, {k:"flirt",t:"暧昧的氛围、眼神、还没说破的那一段"}]},
+  {q:"别人说你冷，你会？",opts:[{k:"tsun",t:"表面认了，回头自己难受很久"}, {k:"grav",t:"只是还没遇到让我热的人"}, {k:"clear",t:"我确实不喜欢没有意义的表达"}, {k:"denpa",t:"我的热你看不见而已"}]},
+  {q:"你难过的时候会？",multi:2,opts:[{k:"deep",t:"自己待着，不说，慢慢消化"}, {k:"tsuki",t:"找人陪一下，但不说为什么"}, {k:"dep",t:"很想有人主动来找我"}, {k:"guard",t:"先把别人的事做完，再处理自己"}, {k:"buoy",t:"找朋友倾诉，说出来会好一点"}]},
+  {q:"关于“专属感”，你怎么想？",opts:[{k:"flirt",t:"不太需要，关系舒服最重要"}, {k:"jirai",t:"很需要，一点模糊都让我不安"}, {k:"buoy",t:"有自己的生活就够了"}, {k:"utsu",t:"很想要，但不太敢开口要"}]},
+  {q:"如果对方明显不合适，你会？",opts:[{k:"clear",t:"早点止损，感情解决不了问题"}, {k:"guard",t:"试着把ta带到更好的地方"}, {k:"grav",t:"舍不得，会想再撑一撑"}, {k:"tsun",t:"不说破，慢慢冷掉"}]},
+  {q:"深夜的你，一般在想什么？",multi:2,opts:[{k:"denpa",t:"很多不相干的画面，和没发生的故事"}, {k:"tsuki",t:"一些很远的人，和一些很轻的遗憾"}, {k:"utsu",t:"我是不是不值得被喜欢"}, {k:"jirai",t:"越想越气，或者越想越委屈"}]},
+  {q:"对方想和你聊很深的情绪，你？",opts:[{k:"buoy",t:"听，但会轻轻带过去，不太想沉下去"}, {k:"dep",t:"很愿意，甚至希望ta多说一点"}, {k:"deep",t:"会听，但自己的那部分不会全给"}, {k:"clear",t:"先帮ta理清楚，情绪后面再处理"}]},
+  {q:"你的爱更接近哪一种？",opts:[{k:"guard",t:"把你照顾好，让你少受一点伤"}, {k:"grav",t:"把你放进我的未来，一直算下去"}, {k:"flirt",t:"让你觉得此刻很值得"}, {k:"denpa",t:"用我的方式，哪怕你不一定懂"}]},
+  {q:"你在关系里最怕的是？",opts:[{k:"jirai",t:"被忽然冷掉，毫无预兆"}, {k:"tsun",t:"被看穿我其实很在意"}, {k:"tsuki",t:"被要求交出全部的距离"}, {k:"dep",t:"被放下，被换成别人"}]},
+  {q:"分开之后，你通常？",opts:[{k:"clear",t:"复盘一遍，然后往前走"}, {k:"buoy",t:"很快恢复，生活继续"}, {k:"deep",t:"表面没事，很久之后还在想"}, {k:"guard",t:"还会惦记ta过得好不好"}]},
+  {q:"你希望对方怎么爱你？",multi:2,opts:[{k:"utsu",t:"耐心一点，不嫌弃我的低气压"}, {k:"denpa",t:"能接住我的奇怪，不觉得我难懂"}, {k:"grav",t:"认真、唯一、长期"}, {k:"flirt",t:"轻松一点，别把关系搞得太重"}]},
+  {q:"你的温柔通常是什么形状？",multi:2,opts:[{k:"tsuki",t:"给的刚好，不多不少，也不贴身"}, {k:"deep",t:"你说过的小事，我都偷偷记着"}, {k:"jirai",t:"一碰就乱，温柔里带着不稳"}, {k:"tsun",t:"嘴上不承认，行动上已经做了"}]},
+  {q:"被需要的时候，你？",opts:[{k:"dep",t:"很安心，说明我对ta重要"}, {k:"guard",t:"自然地接过，这我很擅长"}, {k:"clear",t:"会帮，但会看自己还剩多少"}, {k:"utsu",t:"怕自己做不好，又不敢拒绝"}]},
+  {q:"你对待关系的节奏更像？",opts:[{k:"flirt",t:"起得快，停得也快"}, {k:"buoy",t:"不快不慢，随时能调"}, {k:"grav",t:"慢热，但一旦开始就不停"}, {k:"denpa",t:"忽快忽慢，我自己也说不准"}]},
+  {q:"别人对你的第一印象常是？",opts:[{k:"deep",t:"安静，有点难接近"}, {k:"tsuki",t:"温柔，但隔着一层"}, {k:"guard",t:"可靠，很好说话"}, {k:"jirai",t:"有点敏感，看不出在想什么"}]}
+];
+const state={idx:0,answers:new Array(QS.length).fill(null),gender:null};
+let advancing=false, RESULT=null;
+const HKEY='my12ke_paywall_history_v1';
+function loadHist(){ try{const r=localStorage.getItem(HKEY); const a=r?JSON.parse(r):[]; return Array.isArray(a)?a:[]}catch(e){return[]} }
+function saveHist(rec){ try{const h=loadHist(); h.unshift(rec); if(h.length>30) h.length=30; localStorage.setItem(HKEY,JSON.stringify(h))}catch(e){} }
+function fmtDate(ts){ const d=new Date(ts); const p=n=>String(n).padStart(2,'0'); return p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+const $=s=>document.querySelector(s);
+function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',1800); }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); document.getElementById(id).classList.add('on'); window.scrollTo(0,0); }
+const LETTERS=['A','B','C','D','E'];
+const selList=sel=>(sel===null||sel===undefined)?[]:(Array.isArray(sel)?sel:[sel]);
+function dimName(k,g){ const d=DIMS[k]; return ((g||state.gender)==='m'&&d.nameM)?d.nameM:d.name; }
+function renderQ(){ const cur=QS[state.idx]; const sel=selList(state.answers[state.idx]); $('#qnum').textContent='QUESTION '+String(state.idx+1).padStart(2,'0'); $('#qtext').textContent=cur.q; const hint=$('#qhint'); if(cur.multi){hint.hidden=false;hint.textContent='这题可以多选 · 最多选 '+cur.multi+' 项（只选一项也可以）'}else{hint.hidden=true;hint.textContent=''} const box=$('#opts'); box.innerHTML=''; cur.opts.forEach((o,i)=>{ const b=document.createElement('button'); b.className='opt'+(sel.indexOf(i)>=0?' on':''); b.innerHTML='<span>'+LETTERS[i]+' · </span><span>'+o.t+'</span>'; b.addEventListener('click',()=>choose(i)); box.appendChild(b); }); const done=state.answers.filter(a=>selList(a).length).length; $('#pbar').style.width=(done/QS.length*100)+'%'; $('#ppct').textContent=Math.round(done/QS.length*100)+'%'; $('#topCount').textContent=(state.idx+1)+' / '+QS.length; $('#prevBtn').disabled=state.idx===0; $('#nextBtn').disabled=!sel.length; $('#nextBtn').textContent=state.idx===QS.length-1?'看结果':'下一题'; }
+function choose(i){ if(advancing) return; const cur=QS[state.idx]; const sel=selList(state.answers[state.idx]).slice(); if(cur.gender){ state.answers[state.idx]=i; state.gender=(i===0?'m':'f'); } else if(cur.multi){ const at=sel.indexOf(i); if(at>=0) sel.splice(at,1); else if(sel.length<cur.multi) sel.push(i); else {toast('这题最多选 '+cur.multi+' 项，点已选的可以取消'); return;} sel.sort((a,b)=>a-b); state.answers[state.idx]=sel.length?sel:null; renderQ(); return; } else { state.answers[state.idx]=i; renderQ(); } advancing=true; setTimeout(()=>{ advancing=false; if(!selList(state.answers[state.idx]).length) return; if(state.idx<QS.length-1){state.idx++; renderQ(); return;} const miss=state.answers.findIndex(a=>!selList(a).length); if(miss!==-1){state.idx=miss; renderQ(); toast('还有题没选，已跳回第 '+(miss+1)+' 题'); return;} compute(); },230); }
+$('#prevBtn').addEventListener('click',()=>{ if(state.idx>0){state.idx--; renderQ();} });
+$('#nextBtn').addEventListener('click',()=>{ if(!selList(state.answers[state.idx]).length){toast('请先选一个'); return;} if(state.idx<QS.length-1){state.idx++; renderQ();} else { const miss=state.answers.findIndex(a=>!selList(a).length); if(miss!==-1){state.idx=miss; renderQ(); toast('还有题没选，已跳回第 '+(miss+1)+' 题'); return;} compute(); } });
+function compute(){ const score={}; ORDER.forEach(k=>score[k]=0); state.answers.forEach((ai,qi)=>{ if(QS[qi].gender) return; const list=selList(ai); if(!list.length) return; const w=BASE/list.length; list.forEach(idx=>{ const o=QS[qi].opts[idx]; if(!o) return; score[o.k]+=w; const sp=SPILL[o.k]||{}; Object.keys(sp).forEach(t=>{score[t]+=sp[t]*(w/BASE)}); }); }); const total=ORDER.reduce((s,k)=>s+score[k],0); let pcts={}; ORDER.forEach(k=>{pcts[k]=score[k]/total*100}); const rounded={}; ORDER.forEach(k=>{rounded[k]=Math.floor(pcts[k])}); let rest=100-ORDER.reduce((s,k)=>s+rounded[k],0); ORDER.slice().sort((a,b)=>(pcts[b]-Math.floor(pcts[b]))-(pcts[a]-Math.floor(pcts[a]))).slice(0,Math.max(0,rest)).forEach(k=>{rounded[k]+=1}); const ranked=ORDER.slice().sort((a,b)=>pcts[b]-pcts[a]); const flow=ORDER.map(k=>({k,s:ORDER.reduce((acc,i)=>acc+(pcts[i]/100)*compat(i,k),0)})); const best=flow.slice().sort((a,b)=>b.s-a.s)[0]; const worst=flow.slice().sort((a,b)=>a.s-b.s)[0]; RESULT={t:Date.now(),pcts:rounded,ranked,best,worst,gender:state.gender||'f'}; showPaywall(RESULT); }
+function showPaywall(rec){ const [k1,k2,k3]=rec.ranked; const g=rec.gender; $('#payPreview').innerHTML='<div style="font-size:28px;font-weight:800" class="blur">'+dimName(k1,g)+'</div><div class="blur2" style="font-size:13px;color:var(--ink3)">主人格 · '+rec.pcts[k1]+'% ｜ 辅人格 · '+dimName(k2,g)+' / '+dimName(k3,g)+'</div><div style="font-size:12px;color:var(--ink3);margin-top:6px">结果已算好，先锁起来了</div>'; show('screen-pay'); }
+$('#paidBtn').addEventListener('click',()=>{ if(!RESULT) return; saveHist(RESULT); renderResult(RESULT); show('screen-result'); });
+$('#payBackBtn').addEventListener('click',()=>{ show('screen-quiz'); });
+function hexA(hex,a){ const n=parseInt(hex.slice(1),16); const r=n>>16&255,g=n>>8&255,b=n&255; return `rgba(${r},${g},${b},${a})`; }
+function renderResult(rec){ const {pcts,ranked,best,worst,gender}=rec; const [k1,k2,k3]=ranked; const g=gender||state.gender; const n1=dimName(k1,g),n2=dimName(k2,g),n3=dimName(k3,g); const d1=DIMS[k1],d2=DIMS[k2],d3=DIMS[k3]; document.body.style.setProperty('--accent',d1.color); $('#resHero').innerHTML='<div style="font-size:12px;letter-spacing:.14em;color:var(--ink3)">你的情感人设 · 主人格</div><div style="font-size:32px;font-weight:800;color:'+d1.color+'">'+n1+' <span style="font-size:18px">'+pcts[k1]+'%</span></div><p>'+d1.tag+' · '+d1.en+'</p><p>辅人格一 '+n2+' '+pcts[k2]+'% ｜ 辅人格二 '+n3+' '+pcts[k3]+'%</p>'; $('#resCards').innerHTML=[k1,k2,k3].map((k,i)=>{const d=DIMS[k]; return '<div class="card"><b>'+dimName(k,g)+'</b> <span class="note">'+(i===0?'主人格':'辅人格')+' · '+pcts[k]+'%</span><p>'+d.desc+'</p></div>'}).join(''); $('#resBars').innerHTML=ranked.map(k=>{const d=DIMS[k]; return '<div class="row" data-k="'+k+'"><div style="display:flex;justify-content:space-between"><span>'+dimName(k,g)+'</span><span>'+d.en+' · '+pcts[k]+'%</span></div><div class="track"><i style="width:'+pcts[k]+'%;background:'+d.color+'"></i></div><div class="note">'+d.desc+'</div></div>'}).join(''); $('#resCombo').innerHTML='<p>你以「'+n1+'」的方式靠近一个人，带着「'+n2+'」的底色。前者决定你怎么给出去，后者决定你怎么收回来。</p><p>'+d1.tag+'；'+d2.tag+'。当这两种倾向叠在一起，你会同时想靠近，又本能地给自己留一条退路——这不是矛盾，这是你的自我保护方式。</p><p>参考占比：'+n1+' '+pcts[k1]+'% / '+n2+' '+pcts[k2]+'% / '+n3+' '+pcts[k3]+'%。</p>'; $('#resPair').innerHTML=[{lab:'最适配 · BEST MATCH',k:best.k,v:best.s},{lab:'最难磨合 · HARD',k:worst.k,v:worst.s}].map(it=>{const d=DIMS[it.k]; const pc=Math.round(it.v*100); return '<div class="card"><div>'+it.lab+'</div><b>'+dimName(it.k,g)+'</b> '+pc+'%<div class="track"><i style="width:'+pc+'%;background:'+d.color+'"></i></div><p>'+bandText(it.v)+'</p></div>'}).join(''); $('#copyBtn').onclick=()=>{ const txt='我的情感人设：'+n1+' '+pcts[k1]+'%｜'+n2+' '+pcts[k2]+'%｜'+n3+' '+pcts[k3]+'%\\n'+ranked.map(k=>dimName(k,g)+' '+pcts[k]+'%').join('　')+'\\n最适配：'+dimName(best.k,g)+' '+Math.round(best.s*100)+'%（'+bandText(best.s)+'）\\n最难磨合：'+dimName(worst.k,g)+' '+Math.round(worst.s*100)+'%（'+bandText(worst.s)+'）'; if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('已复制到剪贴板')).catch(()=>toast('复制失败，可长按选择文字')); }; }
+function renderHistory(){ const h=loadHist(); $('#hcount').textContent=h.length+' 条'; const box=$('#hlist'); if(!h.length){box.innerHTML='<div class="card">还没有记录。做完一次测试，结果会自动保存在这里。</div>'}else{ box.innerHTML=h.map((rec,i)=>{const top=DIMS[rec.ranked[0]]; const rg=rec.gender||'f'; const pc=rec.ranked.slice(0,3).map(k=>dimName(k,rg)+' '+rec.pcts[k]+'%').join('　'); return '<button class="dimchip" data-i="'+i+'" style="width:100%;text-align:left"><span class="dot" style="background:'+top.color+'"></span><span>'+fmtDate(rec.t)+' · '+dimName(rec.ranked[0],rg)+'</span><span class="note">'+pc+'</span></button>'}).join(''); box.querySelectorAll('.dimchip').forEach(el=>{el.addEventListener('click',()=>{const rec=loadHist()[Number(el.dataset.i)]; if(!rec){toast('这条记录已不存在');return;} RESULT=rec; renderResult(rec); show('screen-result');})}); } }
+(function buildDimList(){ const box=$('#dimList'); ORDER.forEach(k=>{const d=DIMS[k]; const el=document.createElement('div'); el.className='dimchip'; el.innerHTML='<span class="dot" style="background:'+d.color+'"></span><span><b>'+d.name+'</b> <span class="note">'+d.tag+'</span></span>'; el.addEventListener('click',()=>{toast(d.name+'：'+d.desc)}); box.appendChild(el);}); })();
+function refreshIntro(){ const h=loadHist(); $('#introHist').innerHTML=h.length?'<button class="btn2" id="introHistBtn">查看过往结果（'+h.length+' 条）</button>':''; const b=$('#introHistBtn'); if(b) b.addEventListener('click',()=>{renderHistory(); show('screen-history');}); }
+$('#startBtn').addEventListener('click',()=>{ state.idx=0; state.answers=new Array(QS.length).fill(null); state.gender=null; RESULT=null; renderQ(); show('screen-quiz'); });
+$('#newTestBtn').addEventListener('click',()=>{ state.idx=0; state.answers=new Array(QS.length).fill(null); state.gender=null; RESULT=null; renderQ(); show('screen-quiz'); });
+$('#backHistBtn').addEventListener('click',()=>{renderHistory(); show('screen-history');});
+$('#histBackBtn').addEventListener('click',()=>{show('screen-intro'); refreshIntro();});
+$('#clearHistBtn').addEventListener('click',()=>{try{localStorage.removeItem(HKEY)}catch(e){} renderHistory();});
+refreshIntro();
+</script>
+</body>
+</html>
