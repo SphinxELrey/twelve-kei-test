@@ -1,0 +1,7 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# Static site + one serverless function (verify-order). No build step:
+# index.html is served from the repo root, and
+# /.netlify/functions/verify-order is served from netlify/functions/.
