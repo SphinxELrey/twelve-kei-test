@@ -115,7 +115,8 @@ const BASE = 3;
 // 就把这里改成 0，重新部署即可。不要把 user_id / API token 写在这里，
 // 它们只能放在 Netlify 后台的环境变量里，由 netlify/functions/verify-order.js 读取。
 const AFDIAN_PLAN_ID = '0b90b698f0b811f1b32652540083324c';
-const AFDIAN_PRODUCT_TYPE = 0; // 1 = 商品，0 = 方案；2026-12-06 实测 product_type=1 跳“页面不存在/接口不正确”，改成 0 才对
+const AFDIAN_PRODUCT_TYPE = 1; // 1 = 售卖方案，0 = 常规方案；2026-12-06 浏览器实测：点商品页“发电”按钮跳到的下单链接是 product_type=1 且必须带 sku 参数，缺 sku 才会报“该方案是售卖类型，接口不正确”
+const AFDIAN_SKU_ID = '0b93540cf0b811f1be5052540083324c'; // 商品“型号1”的 sku_id，2026-12-06 从商品页实际下单链接里取到的
 const PAIRS = {
 "grav|guard":0.92,
   "grav|dep":0.88,
@@ -276,7 +277,7 @@ function showPaywall(rec){ const [k1,k2,k3]=rec.ranked; const g=rec.gender;
   // 每次进付费页都给这份结果配一个订单号，支付链接带上它，回来核对就认这个号。
   const oid=ensureOrderId(rec);
   const link=$('#payLink');
-  if(link) link.href='https://afdian.com/order/create?plan_id='+encodeURIComponent(AFDIAN_PLAN_ID)+'&product_type='+AFDIAN_PRODUCT_TYPE+'&custom_order_id='+encodeURIComponent(oid);
+  if(link) link.href='https://afdian.com/order/create?plan_id='+encodeURIComponent(AFDIAN_PLAN_ID)+'&product_type='+AFDIAN_PRODUCT_TYPE+'&sku='+encodeURIComponent(JSON.stringify([{sku_id:AFDIAN_SKU_ID,count:1}]))+'&custom_order_id='+encodeURIComponent(oid);
   $('#payPreview').innerHTML='<div style="font-size:28px;font-weight:800" class="blur">'+dimName(k1,g)+'</div><div class="blur2" style="font-size:13px;color:var(--ink3)">主人格 · '+rec.pcts[k1]+'% ｜ 辅人格 · '+dimName(k2,g)+' / '+dimName(k3,g)+'</div><div style="font-size:12px;color:var(--ink3);margin-top:6px">结果已算好，先锁起来了</div>'; show('screen-pay'); }
 $('#paidBtn').addEventListener('click',async ()=>{ if(!RESULT) return;
   const btn=$('#paidBtn'); const oldLabel=btn.textContent;
