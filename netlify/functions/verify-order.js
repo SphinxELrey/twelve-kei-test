@@ -11,6 +11,13 @@
 //      custom_order_id, the configured plan_id, and total_amount >= 1.00
 //   -> returns { paid: true, ... } only on an exact match.
 //
+// Fallback (v2): frontend POSTs { out_trade_no } — the Afdian order
+// number (pure digits) the payer copies from the payment success page
+// or their Afdian account. Afdian's creator dashboard does not show
+// custom_order_id for selling-type orders, and the custom id can be
+// lost when the payment app closes the test page, so the Afdian order
+// number is the reliable key. The same plan/status/amount checks apply.
+//
 // Afdian OpenAPI (docs: https://www.ankio.net/research/learning/aifadian-api-organization):
 //   POST https://afdian.com/api/open/query-order
 //   body: { user_id, params (JSON string), ts (seconds), sign }
@@ -67,6 +74,31 @@ async function queryOrders(userId, token, page) {
   return list;
 }
 
+async function queryOrderByOutTradeNo(userId, token, outTradeNo) {
+  // Direct lookup by Afdian order number. query-order accepts
+  // {"out_trade_no": "..."}; per_page 1 is enough, it is a unique key.
+  const params = JSON.stringify({ out_trade_no: outTradeNo, per_page: 1 });
+  const ts = String(Math.floor(Date.now() / 1000));
+  const sign = signParams(token, userId, params, ts);
+  const res = await fetch(AFDIAN_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_id: userId, params, ts, sign }),
+  });
+  if (!res.ok) {
+    throw new Error('afdian_http_' + res.status);
+  }
+  const data = await res.json();
+  if (data.ec !== 200) {
+    // Same rule as above: never echo Afdian's debug payload.
+    throw new Error('afdian_ec_' + data.ec);
+  }
+  const list = data && data.data && Array.isArray(data.data.list)
+    ? data.data.list
+    : [];
+  return list.length ? list[0] : null;
+}
+
 function json(statusCode, body) {
   return {
     statusCode,
@@ -81,15 +113,19 @@ exports.handler = async (event) => {
   }
 
   let customOrderId = '';
+  let outTradeNo = '';
   try {
     const body = JSON.parse(event.body || '{}');
     customOrderId = typeof body.custom_order_id === 'string'
       ? body.custom_order_id.trim()
       : '';
+    outTradeNo = typeof body.out_trade_no === 'string'
+      ? body.out_trade_no.trim()
+      : '';
   } catch (_e) {
     return json(400, { paid: false, reason: 'bad_request', message: '请求格式不对，请刷新页面再试' });
   }
-  if (!customOrderId) {
+  if (!customOrderId && !outTradeNo) {
     return json(400, { paid: false, reason: 'bad_request', message: '缺少订单号，请先点去爱发电支付' });
   }
 
@@ -107,11 +143,18 @@ exports.handler = async (event) => {
 
   let found = null;
   try {
-    for (let page = 1; page <= MAX_PAGES; page += 1) {
-      const list = await queryOrders(userId, token, page);
-      found = list.find((o) => o && o.custom_order_id === customOrderId) || null;
-      if (found) break;
-      if (list.length < PER_PAGE) break; // No more pages to search.
+    if (outTradeNo) {
+      // Fallback path: direct lookup by Afdian order number.
+      found = await queryOrderByOutTradeNo(userId, token, outTradeNo);
+    } else {
+      // Original path: scan recent orders for the custom_order_id.
+      // This block is unchanged from v1.
+      for (let page = 1; page <= MAX_PAGES; page += 1) {
+        const list = await queryOrders(userId, token, page);
+        found = list.find((o) => o && o.custom_order_id === customOrderId) || null;
+        if (found) break;
+        if (list.length < PER_PAGE) break; // No more pages to search.
+      }
     }
   } catch (err) {
     console.error('verify-order: Afdian query failed');
@@ -126,7 +169,9 @@ exports.handler = async (event) => {
     return json(200, {
       paid: false,
       reason: 'not_found',
-      message: '还没查到这笔付款，确认付的是 ¥1 这一档、等十几秒再点一次',
+      message: outTradeNo
+        ? '没查到这个爱发电订单号，请确认号码没输错、付的是 ¥1 这一档'
+        : '还没查到这笔付款，确认付的是 ¥1 这一档、等十几秒再点一次',
     });
   }
   if (String(found.plan_id) !== String(planId)) {

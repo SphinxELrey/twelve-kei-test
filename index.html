@@ -56,6 +56,11 @@ h1{font-family:"Songti SC","Noto Serif SC",serif;font-size:32px;line-height:1.3;
 <button class="btn" id="paidBtn" style="background:#2F4858">我已付款，验证并查看结果</button>
 <button class="btn2" id="payBackBtn">返回</button>
 <p class="note" id="payNote">通过爱发电安全支付，不展示个人收款码。付完回来点“我已付款”，本页会向爱发电核对这笔订单，核对通过才解锁，不再是点一下就看。</p>
+<div style="margin-top:14px;border-top:1px dashed var(--ink3);padding-top:12px">
+<div style="font-size:13px;font-weight:700">付了钱还打不开？输入爱发电订单号验证</div>
+<p class="note" style="margin:6px 0">在爱发电付款成功页，或爱发电账号的订单里，找到那串纯数字订单号，粘贴进来点验证。</p>
+<div style="display:flex;gap:8px"><input id="tradeNoInput" inputmode="numeric" autocomplete="off" placeholder="爱发电订单号（纯数字）" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border:1px solid var(--ink3);border-radius:10px;font-size:15px"><button class="btn" id="tradeNoBtn" style="flex:none;margin-top:0;padding:10px 14px">验证</button></div>
+</div>
 </div>
 </section>
 
@@ -242,6 +247,21 @@ const state={idx:0,answers:new Array(QS.length).fill(null),gender:null};
 let advancing=false, RESULT=null;
 // 本次结果对应的爱发电订单号：进付费页时生成一次，同一份结果返回付费页时复用，
 // 换一份新结果（重新测）时重新生成。它存在 sessionStorage 里，关掉页面就失效。
+// 2026-12-06 修：付款时跳去支付宝/微信 App 回来，页面常被关掉重开，sessionStorage
+// 里的号就丢了，核对永远查不到。改成同时写进 localStorage：当前号照常走
+// sessionStorage，再维护一个 localStorage 未核销列表（最近 10 个），核对时当前号
+// 查不到就按列表从新到旧挨个兜底试；解锁成功后把用掉的号从列表里删掉，同一个
+// 付款只能解锁一次，不能靠旧号白嫖下一份结果。
+const PENDING_KEY='my12ke_pending_orders';
+function loadPending(){ try{const r=localStorage.getItem(PENDING_KEY); const a=r?JSON.parse(r):[]; return Array.isArray(a)?a.filter(x=>x&&typeof x.id==='string'):[]}catch(e){return[]} }
+function savePending(list){ try{localStorage.setItem(PENDING_KEY,JSON.stringify(list.slice(0,10)))}catch(e){} }
+function addPending(id){ if(!id) return; const list=loadPending().filter(x=>x.id!==id); list.unshift({id:id,t:Date.now()}); savePending(list); }
+function removePending(id){ if(!id) return; savePending(loadPending().filter(x=>x.id!==id)); }
+function clearOrderState(usedId){
+  ORDER_ID=null; ORDER_RESULT_T=null;
+  try{ sessionStorage.removeItem('my12ke_order_id'); sessionStorage.removeItem('my12ke_order_t'); }catch(e){}
+  if(usedId) removePending(usedId);
+}
 let ORDER_ID=null, ORDER_RESULT_T=null;
 function newOrderId(){
   const bytes=new Uint8Array(6);
@@ -253,9 +273,10 @@ function newOrderId(){
 function ensureOrderId(rec){
   if(ORDER_ID && ORDER_RESULT_T===rec.t) return ORDER_ID;
   try{ const saved=sessionStorage.getItem('my12ke_order_id'); const savedT=sessionStorage.getItem('my12ke_order_t');
-    if(saved && savedT && Number(savedT)===rec.t){ ORDER_ID=saved; ORDER_RESULT_T=rec.t; return ORDER_ID; } }catch(e){}
+    if(saved && savedT && Number(savedT)===rec.t){ ORDER_ID=saved; ORDER_RESULT_T=rec.t; addPending(ORDER_ID); return ORDER_ID; } }catch(e){}
   ORDER_ID=newOrderId(); ORDER_RESULT_T=rec.t;
   try{ sessionStorage.setItem('my12ke_order_id',ORDER_ID); sessionStorage.setItem('my12ke_order_t',String(rec.t)); }catch(e){}
+  addPending(ORDER_ID);
   return ORDER_ID;
 }
 const HKEY='my12ke_paywall_history_v1';
@@ -284,17 +305,48 @@ $('#paidBtn').addEventListener('click',async ()=>{ if(!RESULT) return;
   btn.disabled=true; btn.textContent='正在向爱发电核对订单…'; toast('正在向爱发电核对订单…');
   try{
     const oid=ensureOrderId(RESULT);
-    const res=await fetch('/.netlify/functions/verify-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({custom_order_id:oid})});
-    const data=await res.json();
-    if(data && data.paid){
+    // 先核对当前号；查不到就按未核销列表从新到旧挨个兜底——付款时页面被关掉
+    // 重开，当前号会是新生成的，真正付过钱的是列表里上一个旧号。
+    const candidates=[oid].concat(loadPending().map(x=>x.id).filter(id=>id&&id!==oid));
+    let data=null, firstData=null, paidId=null;
+    for(const cand of candidates){
+      const res=await fetch('/.netlify/functions/verify-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({custom_order_id:cand})});
+      data=await res.json();
+      if(!firstData) firstData=data;
+      if(data && data.paid){ paidId=cand; break; }
+    }
+    if(paidId){
       saveHist(RESULT); renderResult(RESULT); show('screen-result');
       // 解锁后这份结果的订单号就作废了，下一份新结果会生成新的。
-      ORDER_ID=null; ORDER_RESULT_T=null;
-      try{ sessionStorage.removeItem('my12ke_order_id'); sessionStorage.removeItem('my12ke_order_t'); }catch(e){}
+      clearOrderState(paidId);
       return;
     }
-    // 没核对到：按后端给的中文原因直接告诉用户，按钮恢复可点。
-    const msg=(data && data.message) ? data.message : '还没查到这笔付款，等十几秒再点一次';
+    // 没核对到：按第一次核对的后端中文原因告诉用户，按钮恢复可点。
+    const msg=(firstData && firstData.message) ? firstData.message : '还没查到这笔付款，等十几秒再点一次';
+    toast(msg);
+  }catch(e){
+    toast('网络有点问题，没能连上核对服务，稍后再试');
+  }finally{
+    btn.disabled=false; btn.textContent=oldLabel;
+  }
+});
+$('#tradeNoBtn').addEventListener('click',async ()=>{ if(!RESULT) return;
+  const input=$('#tradeNoInput'); const v=((input && input.value)||'').replace(/\D/g,'');
+  if(!v){ toast('请先粘贴爱发电订单号'); return; }
+  if(v.length<6){ toast('订单号好像不对，请检查一下'); return; }
+  const btn=$('#tradeNoBtn'); const oldLabel=btn.textContent;
+  btn.disabled=true; btn.textContent='正在核对…'; toast('正在向爱发电核对订单…');
+  try{
+    const res=await fetch('/.netlify/functions/verify-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({out_trade_no:v})});
+    const data=await res.json();
+    if(data && data.paid){
+      const oid=ensureOrderId(RESULT);
+      saveHist(RESULT); renderResult(RESULT); show('screen-result');
+      // 用爱发电订单号解锁的，这份结果的自定义订单号也作废，不留着给下一份结果白嫖。
+      clearOrderState(oid);
+      return;
+    }
+    const msg=(data && data.message) ? data.message : '没查到这个爱发电订单号，请确认号码没输错';
     toast(msg);
   }catch(e){
     toast('网络有点问题，没能连上核对服务，稍后再试');
