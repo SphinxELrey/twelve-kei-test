@@ -115,7 +115,7 @@ const BASE = 3;
 // 就把这里改成 0，重新部署即可。不要把 user_id / API token 写在这里，
 // 它们只能放在 Netlify 后台的环境变量里，由 netlify/functions/verify-order.js 读取。
 const AFDIAN_PLAN_ID = '0b90b698f0b811f1b32652540083324c';
-const AFDIAN_PRODUCT_TYPE = 1; // 1 = 商品，0 = 方案；若下单页跳错就改成 0 再部署
+const AFDIAN_PRODUCT_TYPE = 0; // 1 = 商品，0 = 方案；2026-12-06 实测 product_type=1 跳“页面不存在/接口不正确”，改成 0 才对
 const PAIRS = {
 "grav|guard":0.92,
   "grav|dep":0.88,
